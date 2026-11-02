@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" /><meta name="renderer" content="webkit" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" />
+<meta name="theme-color" content="#03060d" />
+<title>__TITLE__</title>
+<meta name="keywords" content="__KEYWORDS__" />
+<meta name="description" content="__DESCRIPTION__" />
+<style>
+/*__SO_CSS__*/
+</style>
+<style>
+/* ===== 移动端微调（补充，不改动原模板样式） ===== */
+/* 中文用等宽字体会显得字距过大，换成继承正文字体 */
+#sitetime{font-family:inherit;letter-spacing:0;font-size:12.5px;}
+
+@media screen and (max-width:650px){
+  #clock .time{font-size:clamp(42px,14vw,60px);}
+  #socode_diy{font-size:13px;line-height:1.95;}
+  #footer{font-size:12px;line-height:2;}
+  #footer_link{font-size:12.5px;}
+  .list_btn{font-size:13.5px;padding:10px 14px;}
+}
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <canvas id="stars"></canvas>
+  <div class="grid"></div>
+  <div class="glow g1"></div>
+  <div class="glow g2"></div>
+  <div class="glow g3"></div>
+  <div class="scan"></div>
+  <div class="vignette"></div>
+</div>
+
+<div id="clock">
+
+  <div id="main"></div>
+  <div class="clearfloat"></div>
+
+  <div id="body">
+
+    <div class="brand"><i></i><span id="site-title">__TITLE__</span></div>
+
+    <div class="date"></div>
+    <div class="time" id="time">00:00:00</div>
+    <div class="bar"></div>
+    <div class="text" id="text"></div>
+
+    <div class="search bar6">
+      <form id="search-form" target="_self" method="get" action="/index.html">
+        <input id="wd" type="text" name="wd" autocomplete="off" placeholder="请输入视频名称或视频链接" />
+        <button type="submit">搜索</button>
+        <div id="word" style="display:none;"></div>
+      </form>
+    </div>
+
+    <div class="resou" id="socode_top" style="display:none;"></div>
+    <div id="socode_diy" style="display:none;"></div>
+
+  </div>
+
+  <div id="footer_link" style="display:none;"></div>
+  <span id="sitetime"></span>
+  <div id="footer"></div>
+
+</div>
+
+<script>
+/* ============================ 基础工具 ============================ */
+var API = '/api';
+var siteConf = null;
+
+function $(sel){ return document.querySelector(sel); }
+function pad(n, d){ var z = ''; for (var i = 0; i < d; i++) z += '0'; return (z + n).slice(-d); }
+function escapeHtml(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+  });
+}
+function stripTags(s){ return String(s == null ? '' : s).replace(/<[^>]*>/g, '').trim(); }
+
+/* ============================ 时钟 ============================ */
+var WEEK = ['星期天','星期一','星期二','星期三','星期四','星期五','星期六'];
+var sitetime = '';
+
+function updateTime(){
+  var d = new Date();
+  $('#time').innerHTML = pad(d.getHours(),2) + ':' + pad(d.getMinutes(),2) + ':' + pad(d.getSeconds(),2);
+  $('#text').innerHTML = d.getFullYear() + '-' + pad(d.getMonth()+1,2) + '-' + pad(d.getDate(),2) + ' ' + WEEK[d.getDay()];
+  renderSitetime();
+}
+
+function renderSitetime(){
+  var el = $('#sitetime');
+  if (!el || !sitetime) return;
+  var begin = new Date(String(sitetime).replace(/-/g, '/'));
+  if (isNaN(begin.getTime())) { el.innerHTML = ''; return; }
+  var diff = Math.max(0, Date.now() - begin.getTime());
+  var sec = 1000, min = sec*60, hour = min*60, day = hour*24, year = day*365;
+  var y = Math.floor(diff / year);
+  var dd = Math.floor(diff / day - y*365);
+  var h = Math.floor((diff - (y*365 + dd)*day) / hour);
+  var m = Math.floor((diff - (y*365 + dd)*day - h*hour) / min);
+  var s = Math.floor((diff - (y*365 + dd)*day - h*hour - m*min) / sec);
+  el.innerHTML = '已运行 ' + y + ' 年 ' + dd + ' 天 ' + h + ' 小时 ' + m + ' 分钟 ' + s + ' 秒';
+}
+
+setInterval(updateTime, 1000);
+
+/* ============================ 站点配置 ============================ */
+function loadSite(){
+  return fetch(API + '?tp=site', { cache: 'no-store' })
+    .then(function(r){ return r.json(); })
+    .catch(function(){ return null; });
+}
+
+function hydrate(conf){
+  if (!conf) return;
+  siteConf = conf;
+
+  if (conf.title) {
+    document.title = conf.title;
+    $('#site-title').textContent = conf.title;
+  }
+  sitetime = conf.sitetime || '';
+
+  // 热门搜索
+  var hot = conf.hot || [];
+  if (conf.socode && conf.socode.top && hot.length) {
+    var box = $('#socode_top');
+    var html = '<b style="font-weight:400;color:rgba(163,196,222,.9);">热门搜索：</b>';
+    hot.slice(0, 5).forEach(function(item){
+      var tip = item.count > 0 ? ' title="人气：' + item.count + '℃"' : '';
+      html += '<a href="/index.html?wd=' + encodeURIComponent(item.word) + '"' + tip + '>' + escapeHtml(item.word) + '</a>';
+    });
+    html += '<a href="javascript:void(0);" id="more-hot">更多...</a>';
+    box.innerHTML = html;
+    box.style.display = '';
+    $('#more-hot').onclick = function(){ showRank(hot); };
+  }
+
+  // 自定义说明
+  if (conf.socode && conf.socode.diy && conf.socode.diyHtml) {
+    var diy = $('#socode_diy');
+    diy.innerHTML = conf.socode.diyHtml;
+    diy.style.display = '';
+
+    // innerHTML 插入的 <script> 不会执行，所以 #auto-link 的域名在这里补
+    var autoLink = diy.querySelector('#auto-link');
+    if (autoLink) {
+      var apiUrl = location.origin + '/?v=';
+      autoLink.href = apiUrl;
+      autoLink.textContent = '接口地址：' + apiUrl;
+    }
+  }
+
+  // 友情链接
+  var footer = conf.footer || {};
+  var keys = Object.keys(footer);
+  if (keys.length) {
+    var fl = $('#footer_link');
+    var fh = '友情链接：';
+    keys.forEach(function(k){
+      fh += '<a target="_blank" rel="noopener" href="' + escapeHtml(footer[k]) + '">' + escapeHtml(k) + '</a>';
+    });
+    fl.innerHTML = fh;
+    fl.style.display = '';
+  }
+
+  // 底部版权
+  if (conf.by) {
+    $('#footer').innerHTML = escapeHtml(conf.by) +
+      ' <a style="color:#daf6ff;" href="javascript:void(0);" id="disclaimer">免责声明</a>';
+    $('#disclaimer').onclick = function(){
+      alert('本站所有视频均来自外部引用，本站不存储不制作任何视频！\r\n如有侵权问题，请与源站联系，谢谢合作！');
+    };
+  }
+}
+
+/* ============================ 搜索与结果 ============================ */
+function showRank(hot){
+  var main = $('#main');
+  if (main.innerHTML.indexOf('搜索排行榜') !== -1) { main.innerHTML = ''; return; }
+  var w = '<h3>搜索排行榜 · TOP' + Math.min(hot.length, 100) + '</h3><div>';
+  hot.slice(0, 100).forEach(function(item){
+    w += '<a target="_self" class="list_btn" href="/index.html?wd=' + encodeURIComponent(item.word) +
+         '" title="人气：' + item.count + '℃"><strong>' + escapeHtml(item.word) + '</strong></a>';
+  });
+  w += '</div>';
+  main.innerHTML = w;
+}
+
+function renderList(data){
+  var main = $('#main');
+  var body = $('#body');
+
+  if (data && data.success && data.info && data.info.length) {
+    var v = data.info;
+    var w = '<h3>搜索到相关视频 ' + v.length + ' 个，请点击访问</h3><div>';
+    v.forEach(function(item){
+      var href = '/play.html?id=' + encodeURIComponent(item.id) + '&flag=' + encodeURIComponent(item.flag) + '&part=1';
+      var title = stripTags(item.title) + '(' + (item.from || '') + ')';
+      w += '<a class="list_btn" target="_self" href="' + href + '" title="' + escapeHtml(title) +
+           '"><strong>' + escapeHtml(title) + '</strong></a>';
+    });
+    w += '</div>';
+    main.innerHTML = w;
+  } else {
+    main.innerHTML = '<h3 class="err">很抱歉，未搜索到相关资源</h3>';
+  }
+
+  if (body) body.style.display = '';
+}
+
+function doSearch(word){
+  var main = $('#main');
+  var body = $('#body');
+  main.innerHTML = '<h3>正在搜索中，请稍后...</h3>';
+  if (body) body.style.display = 'none';
+
+  fetch(API + '?wd=' + encodeURIComponent(word), { cache: 'no-store' })
+    .then(function(r){ return r.json(); })
+    .then(renderList)
+    .catch(function(){ renderList(null); });
+}
+
+/* ============================ 表单与路由 ============================ */
+var BAD = ['{','}','=',',',';','"','<','>','script','iframe','@','&','%','$','#','*',':','if','/','\\'];
+
+function checkStr(val){
+  var list = BAD.slice();
+  if (siteConf && siteConf.socode && siteConf.socode.notOff && siteConf.socode.notVal) {
+    siteConf.socode.notVal.split('|').forEach(function(w){ if (w) list.push(w); });
+  }
+  var low = String(val).toLowerCase();
+  return list.some(function(w){ return w && low.indexOf(String(w).toLowerCase()) > -1; });
+}
+
+function bindForm(){
+  var form = $('#search-form');
+  var input = $('#wd');
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var val = (input.value || '').trim();
+    if (!val) { alert('请输入视频名称或视频链接'); return; }
+
+    // 链接直接进解析页
+    if (/^(https?:)?\/\//i.test(val)) {
+      location.href = '/play.html?url=' + encodeURIComponent(val);
+      return;
+    }
+    if (checkStr(val)) { alert('请勿输入非法字符！'); return; }
+    location.href = '/index.html?wd=' + encodeURIComponent(val);
+  });
+}
+
+function route(){
+  var p = new URLSearchParams(location.search);
+  var target = p.get('v') || p.get('url');
+
+  // /?v=<视频地址>
+  if (target) {
+    location.replace('/play.html?url=' + encodeURIComponent(target));
+    return true;
+  }
+
+  // /?index77072-0-1.htm 兼容老链接
+  var raw = location.search.replace(/^\?/, '');
+  var m = /^index(\d+)-(\d+)(?:-(\d+))?/.exec(raw);
+  if (m) {
+    location.replace('/play.html?id=' + m[1] + '&flag=' + m[2] + '&part=' + (m[3] || 1));
+    return true;
+  }
+
+  var wd = p.get('wd');
+  if (wd) {
+    $('#wd').value = wd;
+    doSearch(wd);
+    return true;
+  }
+
+  $('#main').innerHTML = '';
+  return false;
+}
+
+/* ============================ 启动 ============================ */
+updateTime();
+bindForm();
+
+loadSite().then(function(conf){
+  hydrate(conf);
+  updateTime();
+  route();
+});
+
+/* ============================ 背景粒子星座 ============================ */
+(function(){
+  var cvs = document.getElementById('stars');
+  if (!cvs || !cvs.getContext) return;
+
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ctx = cvs.getContext('2d');
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var W = 0, H = 0, pts = [], raf = null;
+  var mouse = { x: -9999, y: -9999 };
+
+  function resize(){
+    W = cvs.clientWidth; H = cvs.clientHeight;
+    cvs.width = W * dpr; cvs.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    var target = Math.round(Math.min(96, Math.max(38, W * H / 16000)));
+    pts = [];
+    for (var i = 0; i < target; i++) {
+      pts.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.22,
+        vy: (Math.random() - 0.5) * 0.22,
+        r: Math.random() * 1.5 + 0.6
+      });
+    }
+  }
+
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+    var i, j, p, q, dx, dy, dist, lim = 132;
+
+    for (i = 0; i < pts.length; i++) {
+      p = pts[i];
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < -20) p.x = W + 20;
+      if (p.x > W + 20) p.x = -20;
+      if (p.y < -20) p.y = H + 20;
+      if (p.y > H + 20) p.y = -20;
+
+      dx = p.x - mouse.x; dy = p.y - mouse.y;
+      dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 110 && dist > 0.1) { p.x += (dx / dist) * 0.7; p.y += (dy / dist) * 0.7; }
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, 6.2832);
+      ctx.fillStyle = 'rgba(150,232,255,' + (0.35 + p.r * 0.22) + ')';
+      ctx.fill();
+    }
+
+    for (i = 0; i < pts.length; i++) {
+      p = pts[i];
+      for (j = i + 1; j < pts.length; j++) {
+        q = pts[j];
+        dx = p.x - q.x; dy = p.y - q.y;
+        dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < lim) {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.strokeStyle = 'rgba(34,211,238,' + (0.16 * (1 - dist / lim)) + ')';
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+        }
+      }
+    }
+    raf = requestAnimationFrame(draw);
+  }
+
+  function staticFrame(){
+    ctx.clearRect(0, 0, W, H);
+    for (var k = 0; k < pts.length; k++) {
+      ctx.beginPath();
+      ctx.arc(pts[k].x, pts[k].y, pts[k].r, 0, 6.2832);
+      ctx.fillStyle = 'rgba(150,232,255,.55)';
+      ctx.fill();
+    }
+  }
+
+  resize();
+  if (reduce) staticFrame(); else draw();
+
+  var rt = null;
+  window.addEventListener('resize', function(){
+    clearTimeout(rt);
+    rt = setTimeout(function(){
+      cancelAnimationFrame(raf);
+      resize();
+      if (reduce) staticFrame(); else draw();
+    }, 200);
+  });
+  window.addEventListener('mousemove', function(e){ mouse.x = e.clientX; mouse.y = e.clientY; });
+  window.addEventListener('mouseleave', function(){ mouse.x = -9999; mouse.y = -9999; });
+
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) cancelAnimationFrame(raf);
+    else if (!reduce) { cancelAnimationFrame(raf); draw(); }
+  });
+})();
+</script>
+</body>
+</html>

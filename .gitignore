@@ -1,0 +1,6 @@
+# 依赖与 CLI 生成物
+node_modules/
+.edgeone/
+
+# 注意：public/ 和 lib/config.mjs 必须提交！
+# 它们是构建产物，但部署时不会再重新生成（除非仓库里有 PHP 源文件）。

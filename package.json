@@ -1,0 +1,15 @@
+{
+  "name": "xyplayer-edgeone",
+  "version": "4.22.0",
+  "private": true,
+  "type": "module",
+  "description": "XyPlayer X4 的 EdgeOne Makers 版本：静态前台 + Node.js 云函数解析",
+  "scripts": {
+    "build": "node tools/prepare.mjs",
+    "sync": "node tools/prepare.mjs",
+    "dev": "node tools/dev-server.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

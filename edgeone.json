@@ -1,0 +1,36 @@
+{
+  "name": "xyplayer-edgeone",
+  "outputDirectory": "./public",
+  "nodeVersion": "20.18.0",
+  "cloudFunctions": {
+    "maxDuration": 60
+  },
+  "rewrites": [
+    { "source": "/so.php", "destination": "/index.html" },
+    { "source": "/index.php", "destination": "/index.html" },
+    { "source": "/jx.php", "destination": "/play.html" },
+    { "source": "/api.php", "destination": "/api" },
+    { "source": "/video/m3u8.php", "destination": "/m3u8" }
+  ],
+  "headers": [
+    {
+      "source": "/api*",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" }
+      ]
+    },
+    {
+      "source": "/include/*",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800" }
+      ]
+    },
+    {
+      "source": "/player/*",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800" }
+      ]
+    }
+  ]
+}
