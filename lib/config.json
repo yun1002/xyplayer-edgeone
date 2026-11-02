@@ -412,12 +412,6 @@
         "type": "0"
       }
     ],
-  {
-        "off": "1",
-        "name": "360资源",
-        "url": "https://360zyzz.com/api.php/provide/vod",
-        "type": "0"
-      },
     "vod": []
   },
   "YUN_CONFIG": {

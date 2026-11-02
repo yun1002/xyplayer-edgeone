@@ -284,7 +284,7 @@ npm run dev        # http://127.0.0.1:8787
 | 构建时报 `Cannot find module '../lib/xxx.mjs'` | 平台没把上层目录打进函数包。把 `lib/` 整个复制到 `cloud-functions/lib/`，再把 `api.js`、`m3u8.js` 里的 `'../lib/` 改成 `'./lib/` 即可 |
 | 函数返回 504 / 超时 | 云播要并发请求多个资源站，确认 `edgeone.json` 的 `cloudFunctions.nodejs.maxDuration` 已生效（最大 120） |
 | `/api` 404 | 确认 `cloud-functions/api.js` 存在且导出的是 `export default function onRequest(context)` |
-| 首页能开但搜不出结果 | 资源站接口可能挂了或被墙，改 `lib/config.mjs` 里 `CONFIG.resource` 换一个苹果CMS 资源站 |
+| 首页能开但搜不出结果 | 资源站接口可能挂了或被墙，在 `lib/site.mjs` 的 `SITE.resource` 里添加/更换苹果CMS 资源站（`config.mjs` 里的列表会被它整体覆盖） |
 | 播放页黑屏 | 打开控制台看 iframe 地址；多半是解析线路失效，改 `CONFIG.parse` 里的接口地址 |
 | 改了 `site.mjs` 没生效 | ① 是否重新部署了；② 函数里必须 `import ... from '../lib/settings.mjs'`，直接 import `config.mjs` 会绕过覆盖层 |
 | 构建报 `ENOENT: save/config.php` | 已修复：`tools/prepare.mjs` 找不到 PHP 源文件时会自动跳过。若仍报错，检查 `package.json` 的 `build` 是否被改回旧命令 |
