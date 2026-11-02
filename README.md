@@ -1,10 +1,38 @@
-# XyPlayer X4 · EdgeOne 部署版
+<div align="center">
 
-把原来的 PHP 项目改造成「**纯静态前台 + Node.js 云函数**」，可以直接部署在腾讯云 **EdgeOne Makers（原 EdgeOne Pages）** 上，不需要服务器、不需要数据库。
+# 🎬 XyPlayer X4 · EdgeOne 部署版
+
+**纯静态前台 + Node.js 云函数 —— 零服务器、零数据库，一键部署腾讯云 EdgeOne Makers**
+
+[![Version](https://img.shields.io/badge/version-4.22.0-2693FF.svg)](https://github.com/yun1002/xyplayer-edgeone)
+[![Node](https://img.shields.io/badge/Node-%3E%3D20-339933.svg)](https://nodejs.org)
+[![Platform](https://img.shields.io/badge/Platform-EdgeOne%20Makers-orange.svg)](https://www.tencentcloud.com/products/edgeone)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/yun1002/xyplayer-edgeone/pulls)
 
 ---
 
-## 一、为什么要改
+把原本依赖 PHP 的 XyPlayer X4 改造成「**纯静态前台 + Node.js 云函数**」架构，
+可以直接部署在腾讯云 **EdgeOne Makers（原 EdgeOne Pages）** 上，**不需要服务器、不需要数据库**。
+
+</div>
+
+---
+
+## 🚀 项目简介
+
+XyPlayer X4 智能解析的 EdgeOne 原生部署版：原 PHP 项目的解析调度、云播搜索、m3u8 代理、防火墙等逻辑，全部用 Node.js 重写为云函数；页面则静态化后交给 CDN 分发。
+
+- 🚫 **零服务器**：无 VPS、无数据库，按调用量计费
+- ⚡ **全站 CDN**：静态资源边缘加速，天然抗高并发
+- 🔍 **云播搜索**：并发请求多个资源站，片名直搜、秒出播放地址
+- 🎞 **四套播放器**：dplayer / ckplayer / h5 / aliplayer 任选
+- 🔐 **接口保护**：可选 `apiKey` 鉴权，防白嫖
+- 📦 **双通道部署**：Git 仓库自动部署，或 EdgeOne CLI 直接上传
+
+---
+
+## 🎯 为什么改造
 
 EdgeOne 的运行环境只有三种：
 
@@ -19,11 +47,11 @@ EdgeOne 的运行环境只有三种：
 - **页面**（首页、播放页、4 套播放器）→ 变成静态 HTML
 - **逻辑**（解析调度、云播搜索、m3u8 代理、防火墙）→ 用 Node.js 重写成云函数
 
-本目录就是改造结果，原 PHP 代码保持原样、互不影响。
+本仓库就是改造结果，原 PHP 代码保持原样、互不影响。
 
 ---
 
-## 二、目录结构
+## 📦 目录结构
 
 ```
 edgeone/
@@ -56,11 +84,11 @@ edgeone/
 
 ---
 
-## 三、部署
+## ⚡ 快速部署
 
 ### 方式 A：Git 仓库（推荐）
 
-1. 把 `edgeone/` 目录作为仓库根提交。**`public/` 和 `lib/config.mjs` 必须提交**——它们是构建产物，但部署时不会再生成（见下方说明）。
+1. 把本目录作为仓库根提交。**`public/` 和 `lib/config.mjs` 必须提交**——它们是构建产物，但部署时不会再生成（见下方说明）。
 2. EdgeOne 控制台 → **Makers / Pages → 新建项目 → 导入 Git 仓库**。
 3. 构建配置：
 
@@ -72,6 +100,7 @@ edgeone/
    | Node 版本 | 20.x |
 
 4. 点部署。`cloud-functions/` 会被自动识别成函数，路由按目录名生成：
+
    - `cloud-functions/api.js` → `https://你的域名/api`
    - `cloud-functions/m3u8.js` → `https://你的域名/m3u8`
 
@@ -84,8 +113,9 @@ edgeone/
 | 同步配置 | `save/*.php` → `lib/config.mjs` | 跳过，沿用已提交的 `config.mjs` |
 | 渲染页面 | 抽 `so.php` 样式、转换播放器、生成页面 | 用缓存的 `templates/so.css`，只重写 `index.html` / `play.html` |
 
-也就是说：**即使只部署 `edgeone/`，改完 `lib/site.mjs` 里的标题和 SEO 也会在构建时写进静态 HTML**，不会因为找不到 PHP 源而失效。
+也就是说：**即使只部署本目录，改完 `lib/site.mjs` 里的标题和 SEO 也会在构建时写进静态 HTML**，不会因为找不到 PHP 源而失效。
 
+> [!NOTE]
 > 构建日志里的 `No server-handler detected, generating routes.json for pure project` 是正常输出——它指的是「没有 SSR 服务端渲染入口」，与云函数无关。
 
 ### 方式 B：命令行直接上传文件夹 / ZIP（不用 Git）
@@ -112,26 +142,27 @@ edgeone makers deploy ../xyplayer-edgeone.zip -n xyplayer
 
 `deploy` 会自动执行 `npm run build` 再上传，不需要你手动构建。上传内容就是当前目录（`public/` + `cloud-functions/` + `lib/`），约 2.6 MB。
 
+> [!TIP]
 > 国内节点绑定自定义域名需要 ICP 备案；先用平台分配的域名测试即可。
 
 ### 部署后自检
 
-```
-GET /                    首页能否打开
-GET /api?tp=site         返回站点配置 JSON
-GET /api?wd=流浪地球      返回搜索结果
-GET /api?id=2354&flag=0&part=1   返回播放地址
-GET /m3u8?url=<m3u8地址>  返回改写后的播放列表
-```
+| 请求 | 期望 |
+| :--- | :--- |
+| `GET /` | 首页能否打开 |
+| `GET /api?tp=site` | 返回站点配置 JSON |
+| `GET /api?wd=流浪地球` | 返回搜索结果 |
+| `GET /api?id=2354&flag=0&part=1` | 返回播放地址 |
+| `GET /m3u8?url=<m3u8地址>` | 返回改写后的播放列表 |
 
 ---
 
-## 四、改配置（不用后台、不用数据库）
+## ⚙️ 日常配置
 
 后台 `admin/` 没有迁移——它靠 `file_put_contents` 写 `save/config.php`，而函数环境没有可写磁盘。但**日常要改的东西只有十来项**，都集中在 `lib/site.mjs` 里，改完重新部署就生效：
 
 ```js
-// edgeone/lib/site.mjs
+// lib/site.mjs
 export const SITE = {
   TITLE: 'XyPlayer 智能解析 X4',        // 站点标题
   resou: '飞驰人生|流浪地球|绿皮书',      // 首页热门搜索词
@@ -164,7 +195,7 @@ npm run sync        # 等价于 node tools/prepare.mjs
 
 没有 PHP 源文件时会自动跳过，不会覆盖已有的 `config.mjs`。
 
-### 接口保护
+### 🛡️ 接口保护
 
 `/api` 默认和原版一样**不校验**，任何人拿到地址都能调用（`Access-Control-Allow-Origin: *`）。想防止被别人的站白嫖，在 `site.mjs` 里填一个密钥：
 
@@ -184,7 +215,7 @@ apiKey: '你的一串随机字符',
 
 留空则完全关闭校验，和原来一样。
 
-### m3u8 代理要不要开
+### 📼 m3u8 代理要不要开
 
 `/m3u8` 是本地化代理，能给请求补上 Referer/UA，绕开资源站的防盗链。但**默认没接**——播放页直接把源站的 m3u8 丢给播放器，原因：
 
@@ -193,13 +224,13 @@ apiKey: '你的一串随机字符',
 
 实测电影天堂、非凡资源的 m3u8 直连都能播，所以暂时不需要。真遇到返回 403 的源站，把地址换成 `https://你的域名/m3u8?url=<编码后的m3u8地址>` 即可，加密流（AES-128）和 fMP4 也支持。
 
-### 为什么不上 KV 做在线后台
+### 🗄️ 为什么不上 KV 做在线后台
 
 EdgeOne 的 KV 是**申请制**：控制台顶部「KV 存储」→「立即申请」，填理由走审核，通过后才有命名空间入口。而且 KV 只能被 **Edge Functions** 调用，本项目的解析是 **Cloud Functions**（需要 Node 的并发请求和长耗时），要读 KV 得多绕一次内部 HTTP 请求。为一个改配置的功能走审批 + 加一跳，不如直接改 `site.mjs` 划算。
 
 ---
 
-## 五、本地调试
+## 💻 本地调试
 
 ```bash
 cd edgeone
@@ -211,7 +242,7 @@ npm run dev        # http://127.0.0.1:8787
 
 ---
 
-## 六、功能对照
+## 🔄 功能对照
 
 | 原功能 | 迁移状态 | 说明 |
 | :--- | :--- | :--- |
@@ -232,11 +263,13 @@ npm run dev        # http://127.0.0.1:8787
 
 ---
 
-## 七、已知限制
+## ⚠️ 已知限制
 
 1. **平台页面的标题抓取会退化。** 原版靠正则抓 `<title>`/`og:title` 来拿片名，爱奇艺、腾讯视频这类页面早就改成前端渲染了，抓不到有效标题，链接解析会走不通 —— 这不是移植造成的，PHP 版今天跑也是同样结果。此时播放页会自动退回第三方解析线路，用户仍然能看。
 
-   > 注意：第三方解析线路吃的是 **m3u8 直链**，不是视频平台页面地址。所以链接解析失败时兜底喂给它的页面地址通常也没用；真正能用的是「按片名搜索 → 拿到 m3u8 → 切到解析线路」这条路。
+   > [!NOTE]
+   > 第三方解析线路吃的是 **m3u8 直链**，不是视频平台页面地址。所以链接解析失败时兜底喂给它的页面地址通常也没用；真正能用的是「按片名搜索 → 拿到 m3u8 → 切到解析线路」这条路。
+
 2. **缓存是单实例内存缓存。** 同一个函数实例被复用时命中率高；实例回收后重新回源，不影响正确性。要做跨实例共享可接 EdgeOne KV。
 3. **函数超时。** 云播搜索要并发请求多个资源站，`edgeone.json` 里已把 `maxDuration` 设到 60 秒（默认只有 30 秒）。
 4. **接口默认无鉴权。** 原版靠 `BLACKLIST` 做域名/密码授权，当前配置里是关闭状态。公开部署前建议在 `site.mjs` 里填 `apiKey`（见上文「接口保护」），否则任何人都能白嫖你的解析接口。
@@ -244,11 +277,11 @@ npm run dev        # http://127.0.0.1:8787
 
 ---
 
-## 八、排错
+## 🧰 常见问题排错
 
 | 现象 | 处理 |
 | :--- | :--- |
-| 构建时报 `Cannot find module '../lib/xxx.mjs'` | 平台没把上层目录打进函数包。把 `edgeone/lib/` 整个复制到 `edgeone/cloud-functions/lib/`，再把 `api.js`、`m3u8.js` 里的 `'../lib/` 改成 `'./lib/` 即可 |
+| 构建时报 `Cannot find module '../lib/xxx.mjs'` | 平台没把上层目录打进函数包。把 `lib/` 整个复制到 `cloud-functions/lib/`，再把 `api.js`、`m3u8.js` 里的 `'../lib/` 改成 `'./lib/` 即可 |
 | 函数返回 504 / 超时 | 云播要并发请求多个资源站，确认 `edgeone.json` 的 `cloudFunctions.nodejs.maxDuration` 已生效（最大 120） |
 | `/api` 404 | 确认 `cloud-functions/api.js` 存在且导出的是 `export default function onRequest(context)` |
 | 首页能开但搜不出结果 | 资源站接口可能挂了或被墙，改 `lib/config.mjs` 里 `CONFIG.resource` 换一个苹果CMS 资源站 |
@@ -257,3 +290,17 @@ npm run dev        # http://127.0.0.1:8787
 | 构建报 `ENOENT: save/config.php` | 已修复：`tools/prepare.mjs` 找不到 PHP 源文件时会自动跳过。若仍报错，检查 `package.json` 的 `build` 是否被改回旧命令 |
 | 部署成功但 `/api` 404 | 确认仓库根目录下有 `cloud-functions/`（不是 `functions/`），且文件直接在里面：`cloud-functions/api.js` |
 | 首页 404 / 空白 | `public/` 没提交上去。它虽然叫"产物"，但本项目部署时不会再生成，必须入库 |
+
+---
+
+## 📄 开源协议
+
+本项目基于 [MIT License](LICENSE) 开源，Copyright © 2026 [yun1002](https://github.com/yun1002)。你可以自由使用、修改、分发，包括商业用途，仅需保留版权声明。
+
+---
+
+<div align="center">
+
+**如果这个项目帮到了你，欢迎 ⭐ Star、🐛 提 Issue、🔀 发 PR！**
+
+</div>
